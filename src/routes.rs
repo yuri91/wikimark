@@ -7,7 +7,7 @@ use axum_extra::TypedHeader;
 use axum_extra::headers::{Header, HeaderName, HeaderValue, Error as HeaderError};
 use serde_derive::Deserialize;
 use serde_yaml::Value;
-use minijinja::context;
+use minijinja::{context, value::Serde};
 use std::sync::Arc;
 use std::collections::BTreeMap;
 
@@ -97,11 +97,11 @@ pub async fn page(
     let page = md2html::parse(&md.content, &md.meta);
     Ok(Html(templ.render(context!(
         user => user_str,
-        toc => page.toc,
-        meta => md.meta,
+        toc => Serde(page.toc),
+        meta => Serde(md.meta),
         content => page.content,
         link => fname,
-        children => entries,
+        children => Serde(entries),
     ))?))
 }
 
@@ -114,7 +114,7 @@ pub async fn pages(
     let pages = page::list_files(&state.repo.local(), "", true)?;
     Ok(Html(templ.render(context!(
         user => user_str,
-        pages,
+        pages => Serde(pages),
     ))?))
 }
 
@@ -126,8 +126,8 @@ pub async fn changelog(
     let user_str = user.as_ref().map(|u| u.0 .0.as_str());
     Ok(Html(templ.render(context!(
         user => user_str,
-        log => state.repo.local().get_log()?,
-        commit_url_prefix => state.commit_url_prefix,
+        log => Serde(state.repo.local().get_log()?),
+        commit_url_prefix => state.commit_url_prefix.as_str(),
     ))?))
 }
 
@@ -146,8 +146,8 @@ pub async fn edit(State(state): State<Arc<WikiState>>, user: UserHeader, Query(q
         path.pop();
         Ok(Html(templ.render(context!(
             user => user_str,
-            page => md,
-            path => path,
+            page => Serde(md),
+            path => Serde(path),
             directory => directory,
         ))?))
     } else {
